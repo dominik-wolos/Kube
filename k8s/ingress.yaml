@@ -1,0 +1,35 @@
+apiVersion: networking.k8s.io/v1 # Wersja API Kubernetes dla Ingress.
+kind: Ingress # Typ zasobu opisujący zewnętrzny routing HTTP.
+metadata: # Metadane Ingress.
+  name: budget-ingress # Nazwa reguł wejściowych aplikacji.
+  namespace: budget-app # Namespace, w którym działają usługi docelowe.
+  annotations: # Konfiguracja obsługiwana przez NGINX Ingress Controller.
+    nginx.ingress.kubernetes.io/auth-type: basic # Włącza proste logowanie HTTP Basic Auth.
+    nginx.ingress.kubernetes.io/auth-secret: budget-basic-auth # Secret z wpisem htpasswd.
+    nginx.ingress.kubernetes.io/auth-realm: "budget-app" # Nazwa obszaru logowania w przeglądarce.
+spec: # Specyfikacja routingu HTTP.
+  rules: # Lista reguł dla hostów.
+    - host: budget.local # Lokalna domena używana przy wejściu przez Ingress minikube.
+      http: # Sekcja reguł HTTP dla hosta.
+        paths: # Lista ścieżek routingu.
+          - path: /api # Wszystkie endpointy aplikacyjnego API backendu.
+            pathType: Prefix # Dopasowanie po prefiksie ścieżki.
+            backend: # Docelowa usługa dla tej ścieżki.
+              service: # Backendem jest Kubernetes Service.
+                name: backend # Service wskazujący na backendowy Nginx.
+                port: # Port service backend.
+                  number: 80 # Ruch HTTP trafia na port 80 service backend.
+          - path: /api-platform # Dokumentacja lub ścieżki API Platform, jeśli są używane.
+            pathType: Prefix # Dopasowanie po prefiksie ścieżki.
+            backend: # Docelowa usługa dla tej ścieżki.
+              service: # Backendem jest Kubernetes Service.
+                name: backend # Service wskazujący na backendowy Nginx.
+                port: # Port service backend.
+                  number: 80 # Ruch HTTP trafia na port 80 service backend.
+          - path: / # Pozostały ruch, czyli aplikacja frontendowa.
+            pathType: Prefix # Dopasowanie wszystkich ścieżek zaczynających się od /.
+            backend: # Docelowa usługa dla tej ścieżki.
+              service: # Backendem jest Kubernetes Service.
+                name: frontend # Service wskazujący na frontend Nginx.
+                port: # Port service frontend.
+                  number: 80 # Ruch HTTP trafia na port 80 service frontend.

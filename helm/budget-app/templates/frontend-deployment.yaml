@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: {{ include "budget-app.namespace" . }}
+  labels:
+{{ include "budget-app.labels" . | indent 4 }}
+spec:
+  replicas: {{ .Values.replicas.frontend }}
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+{{ include "budget-app.labels" . | indent 8 }}
+    spec:
+      containers:
+        - name: frontend
+          image: {{ .Values.images.frontend | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+              name: http
+          resources:
+{{ toYaml .Values.frontend.resources | indent 12 }}
+          env:
+            - name: API_BASE_URL
+              value: {{ .Values.frontend.apiBaseUrl | quote }}
+            - name: REQUEST_TIMEOUT_MS
+              value: {{ .Values.frontend.requestTimeoutMs | quote }}

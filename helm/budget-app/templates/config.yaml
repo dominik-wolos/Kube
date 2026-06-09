@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: {{ include "budget-app.namespace" . }}
+  labels:
+{{ include "budget-app.labels" . | indent 4 }}
+data:
+  APP_ENV: {{ .Values.config.appEnv | quote }}
+  APP_DEBUG: {{ .Values.config.appDebug | quote }}
+  PHP_DATE_TIMEZONE: {{ .Values.config.phpDateTimezone | quote }}
+  CORS_ALLOW_ORIGIN: {{ .Values.config.corsAllowOrigin | quote }}
+  MAILER_DSN: {{ .Values.config.mailerDsn | quote }}
+  SENTRY_DSN: {{ .Values.config.sentryDsn | quote }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: backend-secret
+  namespace: {{ include "budget-app.namespace" . }}
+  labels:
+{{ include "budget-app.labels" . | indent 4 }}
+type: Opaque
+stringData:
+  APP_SECRET: {{ .Values.backend.secret | quote }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-secret
+  namespace: {{ include "budget-app.namespace" . }}
+  labels:
+{{ include "budget-app.labels" . | indent 4 }}
+type: Opaque
+stringData:
+  MYSQL_DATABASE: {{ .Values.mysql.database | quote }}
+  MYSQL_USER: {{ .Values.mysql.user | quote }}
+  MYSQL_PASSWORD: {{ .Values.mysql.password | quote }}
+  MYSQL_ROOT_PASSWORD: {{ .Values.mysql.rootPassword | quote }}
+  DATABASE_URL: {{ .Values.mysql.databaseUrl | quote }}

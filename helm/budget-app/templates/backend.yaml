@@ -1,0 +1,122 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: php
+  namespace: {{ include "budget-app.namespace" . }}
+  labels:
+{{ include "budget-app.labels" . | indent 4 }}
+spec:
+  ports:
+    - name: fpm
+      port: 9000
+      targetPort: 9000
+  selector:
+    app: backend-php
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-php
+  namespace: {{ include "budget-app.namespace" . }}
+  labels:
+{{ include "budget-app.labels" . | indent 4 }}
+spec:
+  replicas: {{ .Values.replicas.backendPhp }}
+  selector:
+    matchLabels:
+      app: backend-php
+  template:
+    metadata:
+      labels:
+        app: backend-php
+{{ include "budget-app.labels" . | indent 8 }}
+    spec:
+      containers:
+        - name: php
+          image: {{ .Values.images.backendPhp | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9000
+              name: fpm
+          resources:
+{{ toYaml .Values.backend.resources.php | indent 12 }}
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: mysql-secret
+            - secretRef:
+                name: backend-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: {{ include "budget-app.namespace" . }}
+  labels:
+{{ include "budget-app.labels" . | indent 4 }}
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+  selector:
+    app: backend-nginx
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-nginx
+  namespace: {{ include "budget-app.namespace" . }}
+  labels:
+{{ include "budget-app.labels" . | indent 4 }}
+spec:
+  replicas: {{ .Values.replicas.backendNginx }}
+  selector:
+    matchLabels:
+      app: backend-nginx
+  template:
+    metadata:
+      labels:
+        app: backend-nginx
+{{ include "budget-app.labels" . | indent 8 }}
+    spec:
+      containers:
+        - name: nginx
+          image: {{ .Values.images.backendNginx | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+              name: http
+          resources:
+{{ toYaml .Values.backend.resources.nginx | indent 12 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backend-migrations
+  namespace: {{ include "budget-app.namespace" . }}
+  labels:
+{{ include "budget-app.labels" . | indent 4 }}
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrations
+          image: {{ .Values.images.backendPhp | quote }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - bin/console doctrine:migrations:migrate --no-interaction
+          resources:
+{{ toYaml .Values.backend.resources.migrations | indent 12 }}
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: mysql-secret
+            - secretRef:
+                name: backend-secret

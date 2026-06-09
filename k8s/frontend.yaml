@@ -1,0 +1,47 @@
+apiVersion: v1 # Wersja API Kubernetes dla Service.
+kind: Service # Typ zasobu stabilizujący dostęp HTTP do frontendu.
+metadata: # Metadane service frontendu.
+  name: frontend # Nazwa service używana przez Ingress i port-forward.
+  namespace: budget-app # Namespace service frontendu.
+spec: # Specyfikacja service frontendu.
+  ports: # Lista portów service.
+    - name: http # Nazwa portu HTTP.
+      port: 80 # Port widoczny wewnątrz klastra.
+      targetPort: 80 # Port kontenera Nginx frontendu.
+  selector: # Etykiety podów, które obsługuje service.
+    app: frontend # Service kieruje ruch do podów z etykietą app=frontend.
+--- # Separator: następny dokument YAML w tym samym pliku.
+apiVersion: apps/v1 # Wersja API Kubernetes dla Deployment.
+kind: Deployment # Typ zasobu zarządzający replikami frontendu.
+metadata: # Metadane deploymentu frontendu.
+  name: frontend # Nazwa deploymentu aplikacji frontendowej.
+  namespace: budget-app # Namespace deploymentu frontendu.
+spec: # Specyfikacja deploymentu frontendu.
+  replicas: 1 # Domyślnie jedna replika frontendu.
+  selector: # Selektor podów zarządzanych przez deployment.
+    matchLabels: # Wymagane etykiety podów.
+      app: frontend # Deployment zarządza podami z etykietą app=frontend.
+  template: # Szablon poda frontendu.
+    metadata: # Metadane poda frontendu.
+      labels: # Etykiety poda.
+        app: frontend # Etykieta łącząca pod z service frontend.
+    spec: # Specyfikacja poda frontendu.
+      containers: # Lista kontenerów w podzie.
+        - name: frontend # Nazwa kontenera z Nginx i statyczną aplikacją.
+          image: budget-frontend:latest # Lokalny obraz frontendu zbudowany w Dockerze minikube.
+          imagePullPolicy: IfNotPresent # Kubernetes używa lokalnego obrazu, jeśli jest dostępny.
+          ports: # Porty kontenera.
+            - containerPort: 80 # Port HTTP Nginx frontendu.
+              name: http # Nazwa portu kontenera.
+          resources: # Rezerwacje i limity zasobów dla frontendu.
+            requests: # Minimalne zasoby rezerwowane przez scheduler.
+              cpu: 50m # Frontend dostaje gwarantowane 0.05 CPU.
+              memory: 64Mi # Frontend dostaje gwarantowane 64 MiB pamięci.
+            limits: # Górne limity zużycia zasobów przez kontener.
+              cpu: 250m # Frontend może użyć maksymalnie 0.25 CPU.
+              memory: 128Mi # Frontend może użyć maksymalnie 128 MiB pamięci.
+          env: # Zmienne środowiskowe wstrzykiwane przy starcie kontenera.
+            - name: API_BASE_URL # Nazwa ustawienia adresu bazowego API.
+              value: /api # Frontend używa ścieżki względnej proxy, więc działa przez ingress i port-forward.
+            - name: REQUEST_TIMEOUT_MS # Nazwa ustawienia limitu czasu żądań.
+              value: "8000" # Limit czasu żądań API w milisekundach.

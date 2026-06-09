@@ -1,0 +1,4 @@
+apiVersion: v1 # Wersja API Kubernetes dla podstawowych zasobów.
+kind: Namespace # Typ zasobu: osobna przestrzeń nazw dla aplikacji.
+metadata: # Metadane identyfikujące namespace.
+  name: budget-app # Nazwa namespace, w którym uruchamiane są wszystkie elementy projektu.

@@ -1,0 +1,72 @@
+apiVersion: v1 # Wersja API Kubernetes dla Service.
+kind: Service # Typ zasobu stabilizujący dostęp do bazy danych.
+metadata: # Metadane service MySQL.
+  name: mysql # Nazwa DNS bazy w klastrze, używana w DATABASE_URL.
+  namespace: budget-app # Namespace service MySQL.
+spec: # Specyfikacja service MySQL.
+  ports: # Lista portów service.
+    - name: mysql # Nazwa portu bazy danych.
+      port: 3306 # Port widoczny wewnątrz klastra.
+      targetPort: 3306 # Port kontenera MySQL.
+  selector: # Etykiety podów obsługiwanych przez service.
+    app: mysql # Service kieruje ruch do podów z etykietą app=mysql.
+--- # Separator: następny dokument YAML w tym samym pliku.
+apiVersion: v1 # Wersja API Kubernetes dla dodatkowego Service.
+kind: Service # Typ zasobu tworzący headless service dla StatefulSet.
+metadata: # Metadane headless service.
+  name: mysql-headless # Nazwa usługi do bezpośredniego odkrywania podów MySQL.
+  namespace: budget-app # Namespace headless service.
+spec: # Specyfikacja headless service.
+  clusterIP: None # Brak wirtualnego IP, DNS zwraca adresy podów.
+  ports: # Lista portów headless service.
+    - name: mysql # Nazwa portu bazy danych.
+      port: 3306 # Port widoczny przez DNS service.
+      targetPort: 3306 # Port kontenera MySQL.
+  selector: # Etykiety podów objętych headless service.
+    app: mysql # Headless service wskazuje bezpośrednio na pody MySQL.
+--- # Separator: następny dokument YAML w tym samym pliku.
+apiVersion: apps/v1 # Wersja API Kubernetes dla StatefulSet.
+kind: StatefulSet # Typ zasobu dla aplikacji stanowej z trwałym wolumenem.
+metadata: # Metadane StatefulSet.
+  name: mysql # Nazwa StatefulSet bazy danych.
+  namespace: budget-app # Namespace StatefulSet MySQL.
+spec: # Specyfikacja StatefulSet.
+  serviceName: mysql-headless # Headless Service powiązany ze StatefulSet i stabilną nazwą sieciową.
+  replicas: 1 # Jedna instancja MySQL w projekcie lokalnym.
+  selector: # Selektor podów zarządzanych przez StatefulSet.
+    matchLabels: # Wymagane etykiety podów.
+      app: mysql # StatefulSet zarządza podami z etykietą app=mysql.
+  template: # Szablon poda MySQL.
+    metadata: # Metadane poda MySQL.
+      labels: # Etykiety poda.
+        app: mysql # Etykieta łącząca pod z service mysql.
+    spec: # Specyfikacja poda MySQL.
+      containers: # Lista kontenerów w podzie.
+        - name: mysql # Nazwa kontenera bazy.
+          image: mysql:8.0 # Oficjalny obraz MySQL 8.
+          imagePullPolicy: IfNotPresent # Kubernetes nie pobiera obrazu ponownie, jeśli jest lokalnie.
+          ports: # Porty kontenera.
+            - containerPort: 3306 # Port MySQL w kontenerze.
+              name: mysql # Nazwa portu kontenera.
+          resources: # Rezerwacje i limity zasobów dla bazy danych.
+            requests: # Minimalne zasoby rezerwowane przez scheduler.
+              cpu: 250m # MySQL dostaje gwarantowane 0.25 CPU.
+              memory: 512Mi # MySQL dostaje gwarantowane 512 MiB pamięci.
+            limits: # Górne limity zużycia zasobów przez kontener.
+              cpu: "1" # MySQL może użyć maksymalnie 1 CPU.
+              memory: 1Gi # MySQL może użyć maksymalnie 1 GiB pamięci.
+          envFrom: # Źródła zmiennych środowiskowych dla MySQL.
+            - secretRef: # Pobranie sekretu z hasłami i nazwą bazy.
+                name: mysql-secret # Secret z MYSQL_DATABASE, użytkownikiem i hasłami.
+          volumeMounts: # Montowania wolumenów w kontenerze.
+            - name: mysql-data # Nazwa wolumenu zdefiniowanego przez volumeClaimTemplates.
+              mountPath: /var/lib/mysql # Katalog danych MySQL wewnątrz kontenera.
+  volumeClaimTemplates: # Szablony PVC tworzone dla podów StatefulSet.
+    - metadata: # Metadane PersistentVolumeClaim.
+        name: mysql-data # Nazwa PVC i wolumenu używanego przez volumeMounts.
+      spec: # Specyfikacja żądania wolumenu.
+        accessModes: # Tryby dostępu do wolumenu.
+          - ReadWriteOnce # Wolumen może być zapisywany przez jeden węzeł naraz.
+        resources: # Żądane zasoby dyskowe.
+          requests: # Minimalne wymagania dla wolumenu.
+            storage: 1Gi # Rozmiar trwałego dysku dla danych MySQL.

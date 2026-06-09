@@ -1,0 +1,90 @@
+namespace:
+  create: true
+  name: budget-app
+
+images:
+  backendPhp: budget-backend-php:latest
+  backendNginx: budget-backend-nginx:latest
+  frontend: budget-frontend:latest
+  mysql: mysql:8.0
+
+replicas:
+  frontend: 1
+  backendPhp: 1
+  backendNginx: 1
+  mysql: 1
+
+frontend:
+  apiBaseUrl: /api
+  requestTimeoutMs: "8000"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+backend:
+  secret: budget-demo-secret-change-me
+  resources:
+    php:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    nginx:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 128Mi
+    migrations:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+config:
+  appEnv: prod
+  appDebug: "0"
+  phpDateTimezone: Europe/Warsaw
+  corsAllowOrigin: '^https?://(localhost|127\.0\.0\.1|budget\.local)(:[0-9]+)?$'
+  mailerDsn: "null://null"
+  sentryDsn: ""
+
+mysql:
+  database: budget
+  user: budget
+  password: budget_password
+  rootPassword: root_password
+  databaseUrl: mysql://budget:budget_password@mysql:3306/budget?serverVersion=8.0.32&charset=utf8mb4
+  storage: 1Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+ingress:
+  enabled: true
+  host: budget.local
+  basicAuth:
+    enabled: true
+    secretName: budget-basic-auth
+    realm: budget-app
+    auth: 'budget-admin:$apr1$XBFEc3xa$ZfG1lFjwCUETb6HP0loqi0'
+
+rbac:
+  enabled: true
+  viewer:
+    serviceAccountName: budget-viewer
+  root:
+    serviceAccountName: budget-root

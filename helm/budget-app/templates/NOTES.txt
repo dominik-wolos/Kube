@@ -1,0 +1,12 @@
+Budget app has been rendered by Helm.
+
+Namespace:
+  {{ include "budget-app.namespace" . }}
+
+Common checks:
+  kubectl -n {{ include "budget-app.namespace" . }} get pods
+  kubectl -n {{ include "budget-app.namespace" . }} get svc
+  kubectl -n {{ include "budget-app.namespace" . }} port-forward svc/frontend 18081:80
+
+Open:
+  http://127.0.0.1:18081/
