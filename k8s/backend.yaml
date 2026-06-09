@@ -1,134 +1,134 @@
-apiVersion: v1 # Wersja API Kubernetes dla Secret.
-kind: Secret # Typ zasobu przechowujący sekret backendu Symfony.
-metadata: # Metadane sekretu backendu.
-  name: backend-secret # Nazwa sekretu używana przez deployment PHP i job migracji.
-  namespace: budget-app # Namespace, w którym działa backend.
-type: Opaque # Standardowy typ sekretu z własnymi kluczami.
-stringData: # Wartości tekstowe kodowane przez Kubernetes do formatu Secret.
-  APP_SECRET: budget-demo-secret-change-me # Sekret Symfony używany między innymi do podpisywania tokenów i mechanizmów frameworka.
---- # Separator: następny dokument YAML w tym samym pliku.
-apiVersion: v1 # Wersja API Kubernetes dla Service.
-kind: Service # Typ zasobu stabilizujący dostęp sieciowy do podów PHP-FPM.
-metadata: # Metadane service PHP.
-  name: php # Nazwa DNS usługi, używana przez Nginx jako php:9000.
-  namespace: budget-app # Namespace usługi PHP.
-spec: # Specyfikacja service PHP.
-  ports: # Lista portów udostępnianych przez service.
-    - name: fpm # Nazwa portu dla PHP-FPM.
-      port: 9000 # Port widoczny wewnątrz klastra.
-      targetPort: 9000 # Port kontenera backend-php, do którego kierowany jest ruch.
-  selector: # Etykiety podów, które należą do tej usługi.
-    app: backend-php # Service wybiera pody deploymentu backend-php.
---- # Separator: następny dokument YAML w tym samym pliku.
-apiVersion: apps/v1 # Wersja API Kubernetes dla Deployment.
-kind: Deployment # Typ zasobu zarządzający replikami kontenera PHP.
-metadata: # Metadane deploymentu PHP.
-  name: backend-php # Nazwa deploymentu uruchamiającego Symfony PHP-FPM.
-  namespace: budget-app # Namespace deploymentu PHP.
-spec: # Specyfikacja deploymentu PHP.
-  replicas: 1 # Domyślnie uruchamiana jest jedna replika backendu PHP.
-  selector: # Selektor podów zarządzanych przez deployment.
-    matchLabels: # Etykiety muszą pasować do template podów.
-      app: backend-php # Deployment zarządza podami z etykietą app=backend-php.
-  template: # Szablon poda tworzonego przez deployment.
-    metadata: # Metadane poda.
-      labels: # Etykiety nadawane podom.
-        app: backend-php # Etykieta łącząca pody z deploymentem i service php.
-    spec: # Specyfikacja poda PHP.
-      containers: # Lista kontenerów w podzie.
-        - name: php # Nazwa kontenera PHP-FPM.
-          image: budget-backend-php:latest # Lokalny obraz backendu PHP zbudowany w Dockerze minikube.
-          imagePullPolicy: IfNotPresent # Kubernetes używa lokalnego obrazu, jeśli już istnieje na węźle.
-          ports: # Porty wystawione przez kontener.
-            - containerPort: 9000 # Port PHP-FPM wewnątrz kontenera.
-              name: fpm # Nazwa portu kontenera.
-          resources: # Rezerwacje i limity zasobów dla kontenera PHP.
-            requests: # Minimalne zasoby rezerwowane przez scheduler.
-              cpu: 100m # Backend PHP dostaje gwarantowane 0.1 CPU.
-              memory: 128Mi # Backend PHP dostaje gwarantowane 128 MiB pamięci.
-            limits: # Górne limity zużycia zasobów przez kontener.
-              cpu: 500m # Backend PHP może użyć maksymalnie 0.5 CPU.
-              memory: 512Mi # Backend PHP może użyć maksymalnie 512 MiB pamięci.
-          envFrom: # Źródła zmiennych środowiskowych dla Symfony.
-            - configMapRef: # Pobranie niesekretnych ustawień.
-                name: backend-config # ConfigMap z APP_ENV, CORS i strefą czasową.
-            - secretRef: # Pobranie sekretów bazy danych.
-                name: mysql-secret # Secret z DATABASE_URL oraz hasłami MySQL.
-            - secretRef: # Pobranie sekretu aplikacji.
-                name: backend-secret # Secret z APP_SECRET Symfony.
---- # Separator: następny dokument YAML w tym samym pliku.
-apiVersion: v1 # Wersja API Kubernetes dla Service.
-kind: Service # Typ zasobu stabilizujący dostęp HTTP do backendowego Nginx.
-metadata: # Metadane service backend.
-  name: backend # Nazwa service używana przez Ingress i frontend proxy.
-  namespace: budget-app # Namespace service backend.
-spec: # Specyfikacja service backend.
-  ports: # Lista portów udostępnianych przez service.
-    - name: http # Nazwa portu HTTP.
-      port: 80 # Port service widoczny w klastrze.
-      targetPort: 80 # Port kontenera Nginx backendu.
-  selector: # Etykiety podów, które obsługuje service.
-    app: backend-nginx # Service kieruje ruch do podów backend-nginx.
---- # Separator: następny dokument YAML w tym samym pliku.
-apiVersion: apps/v1 # Wersja API Kubernetes dla Deployment.
-kind: Deployment # Typ zasobu zarządzający replikami backendowego Nginx.
-metadata: # Metadane deploymentu Nginx.
-  name: backend-nginx # Nazwa deploymentu Nginx dla backendu.
-  namespace: budget-app # Namespace deploymentu Nginx.
-spec: # Specyfikacja deploymentu Nginx.
-  replicas: 1 # Domyślnie jedna replika serwera HTTP backendu.
-  selector: # Selektor podów zarządzanych przez deployment.
-    matchLabels: # Wymagane etykiety podów.
-      app: backend-nginx # Deployment zarządza podami z etykietą app=backend-nginx.
-  template: # Szablon poda Nginx.
-    metadata: # Metadane poda Nginx.
-      labels: # Etykiety poda.
-        app: backend-nginx # Etykieta łącząca pod z service backend.
-    spec: # Specyfikacja poda Nginx.
-      containers: # Lista kontenerów w podzie.
-        - name: nginx # Nazwa kontenera Nginx.
-          image: budget-backend-nginx:latest # Lokalny obraz Nginx dla backendu z publicznymi plikami Symfony.
-          imagePullPolicy: IfNotPresent # Kubernetes używa obrazu dostępnego lokalnie w minikube.
-          ports: # Porty kontenera.
-            - containerPort: 80 # Port HTTP Nginx.
-              name: http # Nazwa portu kontenera.
-          resources: # Rezerwacje i limity zasobów dla backendowego Nginx.
-            requests: # Minimalne zasoby rezerwowane przez scheduler.
-              cpu: 50m # Nginx backendu dostaje gwarantowane 0.05 CPU.
-              memory: 64Mi # Nginx backendu dostaje gwarantowane 64 MiB pamięci.
-            limits: # Górne limity zużycia zasobów przez kontener.
-              cpu: 250m # Nginx backendu może użyć maksymalnie 0.25 CPU.
-              memory: 128Mi # Nginx backendu może użyć maksymalnie 128 MiB pamięci.
---- # Separator: następny dokument YAML w tym samym pliku.
-apiVersion: batch/v1 # Wersja API Kubernetes dla Job.
-kind: Job # Typ zasobu wykonujący jednorazowe zadanie.
-metadata: # Metadane joba.
-  name: backend-migrations # Nazwa joba uruchamiającego migracje Doctrine.
-  namespace: budget-app # Namespace joba migracji.
-spec: # Specyfikacja joba.
-  backoffLimit: 10 # Kubernetes może ponowić job do 10 razy przy błędach startu bazy.
-  template: # Szablon poda wykonywanego przez job.
-    spec: # Specyfikacja poda joba.
-      restartPolicy: OnFailure # Pod jest ponawiany tylko w przypadku błędu.
-      containers: # Lista kontenerów joba.
-        - name: migrations # Nazwa kontenera migracji.
-          image: budget-backend-php:latest # Ten sam obraz PHP, który zawiera bin/console i migracje.
-          imagePullPolicy: IfNotPresent # Kubernetes używa lokalnego obrazu z minikube.
-          command: # Komenda uruchamiana zamiast domyślnego entrypointa.
-            - sh # Powłoka pozwalająca uruchomić polecenie jako tekst.
-            - -c # Flaga shell: wykonaj następny argument jako komendę.
-            - bin/console doctrine:migrations:migrate --no-interaction # Wykonuje migracje bazy bez pytań interaktywnych.
-          resources: # Requests i limits dla jednorazowego joba migracji.
-            requests: # Minimalne zasoby rezerwowane na czas migracji.
-              cpu: 50m # Migracje dostają gwarantowane 0.05 CPU.
-              memory: 128Mi # Migracje dostają gwarantowane 128 MiB pamięci.
-            limits: # Górne limity zużycia zasobów przez job.
-              cpu: 500m # Migracje mogą użyć maksymalnie 0.5 CPU.
-              memory: 512Mi # Migracje mogą użyć maksymalnie 512 MiB pamięci.
-          envFrom: # Źródła zmiennych środowiskowych potrzebnych migracjom.
-            - configMapRef: # Pobranie konfiguracji niesekretnej.
-                name: backend-config # ConfigMap z APP_ENV i PHP_DATE_TIMEZONE.
-            - secretRef: # Pobranie danych połączenia z bazą.
-                name: mysql-secret # Secret z DATABASE_URL oraz hasłami MySQL.
-            - secretRef: # Pobranie sekretu aplikacji.
-                name: backend-secret # Secret z APP_SECRET Symfony.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: backend-secret
+  namespace: budget-app
+type: Opaque
+stringData:
+  APP_SECRET: budget-demo-secret-change-me
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: php
+  namespace: budget-app
+spec:
+  ports:
+    - name: fpm
+      port: 9000
+      targetPort: 9000
+  selector:
+    app: backend-php
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-php
+  namespace: budget-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend-php
+  template:
+    metadata:
+      labels:
+        app: backend-php
+    spec:
+      containers:
+        - name: php
+          image: budget-backend-php:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9000
+              name: fpm
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: mysql-secret
+            - secretRef:
+                name: backend-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: budget-app
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+  selector:
+    app: backend-nginx
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-nginx
+  namespace: budget-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend-nginx
+  template:
+    metadata:
+      labels:
+        app: backend-nginx
+    spec:
+      containers:
+        - name: nginx
+          image: budget-backend-nginx:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+              name: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backend-migrations
+  namespace: budget-app
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrations
+          image: budget-backend-php:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - bin/console doctrine:migrations:migrate --no-interaction
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: mysql-secret
+            - secretRef:
+                name: backend-secret

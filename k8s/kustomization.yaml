@@ -1,12 +1,12 @@
-apiVersion: kustomize.config.k8s.io/v1beta1 # Wersja API narzędzia Kustomize.
-kind: Kustomization # Typ pliku opisujący zestaw manifestów do aplikowania razem.
-resources: # Lista plików YAML, które tworzą pełne środowisko aplikacji.
-  - namespace.yaml # Tworzy namespace budget-app.
-  - mysql-secret.yaml # Dostarcza hasła i DATABASE_URL.
-  - backend-configmap.yaml # Dostarcza niesekretne ustawienia backendu.
-  - ingress-auth-secret.yaml # Dostarcza dane Basic Auth dla Ingress NGINX.
-  - rbac.yaml # Dodaje konta service account i role do zarządzania projektem.
-  - mysql.yaml # Tworzy service i StatefulSet bazy MySQL.
-  - backend.yaml # Tworzy backend PHP, backend Nginx, service i job migracji.
-  - frontend.yaml # Tworzy frontend oraz jego service.
-  - ingress.yaml # Definiuje routing HTTP dla hosta budget.local.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - mysql-secret.yaml
+  - backend-configmap.yaml
+  - ingress-auth-secret.yaml
+  - rbac.yaml
+  - mysql.yaml
+  - backend.yaml
+  - frontend.yaml
+  - ingress.yaml

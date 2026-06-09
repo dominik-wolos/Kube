@@ -17,7 +17,6 @@ AI bylo wykorzystywane przede wszystkim jako pomoc przy:
 - opisie przeplywu ruchu przez Ingress, Service, backend i baze danych,
 - przygotowaniu listy endpointow API oraz sposobu ich testowania,
 - porzadkowaniu dokumentacji technicznej,
-- przygotowaniu materialow pomocniczych do nauki przed prezentacja.
 
 ## Elementy konsultowane z AI
 
@@ -46,8 +45,6 @@ AI pomagalo rowniez w opracowaniu dokumentacji, szczegolnie przy:
 - opisaniu komend `kubectl`, `make` i `helm`,
 - stworzeniu materialow do prezentacji i pytan technicznych.
 
-Dokumentacja byla dostosowywana tak, aby wyjasniala projekt krok po kroku i byla przydatna podczas obrony: od najmniejszych elementow, takich jak kontener i Pod, do pelnego przeplywu aplikacji przez Ingress, backend i baze danych.
-
 ## Decyzje projektowe
 
 W trakcie pracy przyjeto kilka decyzji upraszczajacych projekt i ulatwiajacych jego prezentacje:
@@ -62,15 +59,10 @@ W trakcie pracy przyjeto kilka decyzji upraszczajacych projekt i ulatwiajacych j
 
 AI bylo traktowane jako narzedzie pomocnicze, a nie jako samodzielny autor projektu. Sugestie byly sprawdzane w kontekscie struktury repozytorium, wymagan projektu i dzialania aplikacji. Ostateczna odpowiedzialnosc za projekt, jego konfiguracje, zrozumienie oraz prezentacje pozostaje po stronie autora projektu.
 
-Najwazniejsze pliki, ktore warto rozumiec podczas prezentacji:
+> Powyższe zostało wygenerowane i aktualizowane na bieżąco przez AI
 
-- `README.md`
-- `docs/OPIS_APLIKACJI.md`
-- `docs/INSTRUKCJA_ZARZADZANIA.md`
-- `docs/PROJECT_FULL_DESCRIPTION.md`
-- `docs/PROJECT_LEARNING_SUMMARY.md`
-- `docs/AUDYT_LABORATORIA.md`
-- `Backend/src/Core/Controller/BudgetController.php`
-- `Frontend/src/main.ts`
-- `k8s/`
-- `helm/budget-app/`
+## AI wykorzystywane w pracy nad projektem
+- [OpenAI](https://openai.com/) - Model GPT-5.5 Extra High
+- [Claude](https://claude.ai/) - Sonnet 4.6 1M Context
+
+Oba modele były wykorzystywane przez dwóch współtwórców projektu, przez co ciężko by było ugrupować wszystkie konteksty i linki do konwersacji w jeden plik.
