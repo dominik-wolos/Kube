@@ -8,6 +8,7 @@ metadata: # Metadane Ingress.
     nginx.ingress.kubernetes.io/auth-secret: budget-basic-auth # Secret z wpisem htpasswd.
     nginx.ingress.kubernetes.io/auth-realm: "budget-app" # Nazwa obszaru logowania w przeglądarce.
 spec: # Specyfikacja routingu HTTP.
+  ingressClassName: nginx # Wskazuje kontroler Ingress NGINX zainstalowany przez minikube addons enable ingress.
   rules: # Lista reguł dla hostów.
     - host: budget.local # Lokalna domena używana przy wejściu przez Ingress minikube.
       http: # Sekcja reguł HTTP dla hosta.

@@ -45,6 +45,34 @@ make --version
 
 ## Szybkie Uruchomienie
 
+Najprostszy wariant uruchamia minikube, włącza Ingress, buduje obrazy Docker w środowisku minikube, aplikuje manifesty Kustomize i czeka na gotowość aplikacji:
+
+```bash
+make up-default
+```
+
+Wariant Helm wykonuje ten sam proces, ale instaluje zasoby przez Helm Chart:
+
+```bash
+make up-helm
+```
+
+Jeżeli namespace zawiera zasoby utworzone wcześniej przez Kustomize, uruchom Helm na czysto:
+
+```bash
+RESET=1 make up-helm
+```
+
+Pełny reset przed wariantem domyślnym:
+
+```bash
+RESET=1 make up-default
+```
+
+Po zakończeniu skrypt wypisze komendę do dodania `budget.local` do `/etc/hosts` oraz komendy testowe.
+
+## Ręczne Uruchomienie Krok Po Kroku
+
 1. Uruchom minikube:
 
 ```bash
@@ -270,15 +298,11 @@ make apply
 make wait
 ```
 
-## Minimalny Scenariusz Dla Prowadzącego
+## Minimalny Scenariusz Testowy
 
 ```bash
 make validate
-make minikube-start
-make minikube-ingress
-make build-images
-make apply
-make wait
+make up-default
 make status
 curl -u budget-admin:budget-demo http://budget.local/api/healthz
 make smoke-k8s

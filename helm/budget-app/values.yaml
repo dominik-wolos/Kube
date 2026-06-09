@@ -75,6 +75,7 @@ mysql:
 
 ingress:
   enabled: true
+  className: nginx
   host: budget.local
   basicAuth:
     enabled: true

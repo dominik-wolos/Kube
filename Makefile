@@ -11,17 +11,21 @@ DOCKER ?= docker
 HELM ?= helm
 CHART_DIR ?= ./helm/budget-app
 RELEASE ?= budget-app
+UP_SCRIPT ?= ./scripts/up.sh
 
-.PHONY: help smoke smoke-local smoke-k8s smoke-port-forward minikube-start minikube-ingress minikube-dashboard build-images apply wait validate status services pods logs logs-frontend logs-backend-php logs-backend-nginx logs-mysql rollout restart port-forward scale-frontend scale-backend-php scale-backend-nginx scale-all scale-down kill-frontend-pod kill-backend-php-pod kill-backend-nginx-pod kill-mysql-pod describe describe-resources top-pods exec-frontend exec-backend-php auth-info rbac-check rbac-root-check clean-job rerun-migrations helm-lint helm-template helm-install helm-upgrade helm-status helm-list helm-uninstall helm-package reset
+.PHONY: help up-default up-helm smoke smoke-local smoke-k8s smoke-port-forward minikube-start minikube-ingress minikube-dashboard build-images apply wait validate status services pods logs logs-frontend logs-backend-php logs-backend-nginx logs-mysql rollout restart port-forward scale-frontend scale-backend-php scale-backend-nginx scale-all scale-down kill-frontend-pod kill-backend-php-pod kill-backend-nginx-pod kill-mysql-pod describe describe-resources top-pods exec-frontend exec-backend-php auth-info rbac-check rbac-root-check clean-job rerun-migrations helm-lint helm-template helm-install helm-upgrade helm-status helm-list helm-uninstall helm-package reset
 
 help:
 	@echo "Available targets:"
+	@echo "  make up-default                     - Build images and deploy with Kustomize"
+	@echo "  make up-helm                        - Build images and deploy with Helm"
 	@echo "  make smoke                          - Run curl-based API smoke test (uses BASE_URL if set)"
 	@echo "  make smoke-local                    - Run smoke test against http://localhost:8000/api"
 	@echo "  make smoke-k8s                      - Run smoke test against http://budget.local/api with Basic Auth"
 	@echo "  make smoke-port-forward             - Run smoke test against http://127.0.0.1:$(FRONTEND_PORT)/api"
 	@echo "  make minikube-start                 - Start minikube with the Docker driver"
 	@echo "  make minikube-ingress               - Enable minikube ingress addon"
+	@echo "  make minikube-tunnel                - Run minikube tunnel (needed on macOS/Docker driver for Ingress)"
 	@echo "  make build-images                   - Build all app images in the minikube Docker daemon"
 	@echo "  make apply                          - Apply Kubernetes manifests from ./k8s"
 	@echo "  make wait                           - Wait for MySQL, migrations and deployments"
@@ -51,6 +55,12 @@ help:
 	@echo "  make rerun-migrations               - Delete and recreate the migrations Job"
 	@echo "  make reset                          - Delete the whole namespace $(NS)"
 
+up-default:
+	NS=$(NS) FRONTEND_PORT=$(FRONTEND_PORT) INGRESS_AUTH=$(INGRESS_AUTH) RESET=$(RESET) KUBECTL=$(KUBECTL) MINIKUBE=$(MINIKUBE) DOCKER=$(DOCKER) HELM=$(HELM) bash $(UP_SCRIPT) default
+
+up-helm:
+	NS=$(NS) RELEASE=$(RELEASE) CHART_DIR=$(CHART_DIR) FRONTEND_PORT=$(FRONTEND_PORT) INGRESS_AUTH=$(INGRESS_AUTH) RESET=$(RESET) KUBECTL=$(KUBECTL) MINIKUBE=$(MINIKUBE) DOCKER=$(DOCKER) HELM=$(HELM) bash $(UP_SCRIPT) helm
+
 smoke:
 	@echo "Running smoke test (BASE_URL=$${BASE_URL:-$(BASE_URL)})"
 	BASE_URL="$${BASE_URL:-$(BASE_URL)}" bash ./scripts/curl-smoke.sh
@@ -72,6 +82,9 @@ minikube-ingress:
 
 minikube-dashboard:
 	$(MINIKUBE) dashboard
+
+minikube-tunnel:
+	$(MINIKUBE) tunnel
 
 build-images:
 	eval "$$($(MINIKUBE) docker-env)" && $(DOCKER) build -t budget-backend-php:latest --target app_php_prod ./Backend
